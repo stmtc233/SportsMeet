@@ -154,6 +154,8 @@ bun run test:ui                      # 先 bunx playwright install chromium
 
 发布说明写在 `CHANGELOG.md` 的 `## <版本>` 下;mygo 打包时将对应内容写入签名更新文件,GitHub release 使用同一份说明。
 
+macOS 发布使用 Apple Developer ID Application 证书签署 `.app` 和 `.dmg`。mygo 先公证 `.app` 并附上凭据，再将它打入安装包、便携包与更新包，`.dmg` 也单独公证。GitHub Actions 从 `MACOS_CERTIFICATE`（Base64 编码的 `.p12`）、`MACOS_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_TEAM_ID` 和 `APPLE_APP_PASSWORD`（应用专用密码）加载凭据。手动重建 macOS 包时，标签须包含 `mygo.config.ts` 中的签名配置。
+
 同一次打包还上传各平台的更新文件:`update-<平台>.json`、`sportsmeet-<版本>-<平台>.tar.gz`、增量包、`install.sh` 与 `SHA256SUMS`。已安装的应用从最新 release 读 `update-<平台>.json`,所以 mygo 生成的文件不改名、不从 release 里删。
 
 测试版的版本写成 `0.1.0-beta.1` 这样并勾选预发布:应用默认只检查正式版，用户可在「关于」开启「接收测试版」，选择持久保存；更新渠道规则见 [frontend.md](docs/agents/frontend.md)「设置页」。
@@ -292,7 +294,7 @@ Linux 下载链接按架构匹配 `.deb`、`.rpm` 与便携包;release 没有 AR
 
 1. Windows 的运行、文件对话框、打印与打包。
 2. 原生 WebView 里走完一场完整赛事:手动拖放、田赛逐次录入的键盘操作、800 宽窗口、实际纸张分页(含打印样式的 A3、横向等非 A4 纸张);浏览器 1280 / 800、浅色 / 深色已由自动测试覆盖。
-3. 系统签名(发布的安装包未做 macOS 签名公证与 Windows 签名);发布工作流与应用内更新在 GitHub 上实际跑通一次。
+3. Windows 安装包系统签名。实际验证 GitHub 上的 macOS 签名公证发布与应用内更新。
 
 **第二优先:校运会必备**
 

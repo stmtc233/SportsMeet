@@ -1,5 +1,7 @@
 import { defineConfig } from "mygo-cli";
 
+const macOSSigningIdentity = process.env.MACOS_SIGNING_IDENTITY;
+
 export default defineConfig({
   name: "SportsMeet",
   identifier: "io.github.stmtc233.sportsmeet",
@@ -12,6 +14,15 @@ export default defineConfig({
   frontendDist: "dist",
   // resources/brand holds design sources; the app only needs icon.png.
   resourcesExclude: ["brand"],
+  macos: macOSSigningIdentity
+    ? {
+        signingIdentity: macOSSigningIdentity,
+        notarize: {
+          keychainProfile: "sportsmeet-release",
+          keychain: process.env.MACOS_SIGNING_KEYCHAIN,
+        },
+      }
+    : undefined,
   // Signed updates from the GitHub releases; the secret key is the
   // MYGO_UPDATER_PRIVATE_KEY secret of the repository.
   updates: {

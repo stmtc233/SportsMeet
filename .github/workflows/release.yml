@@ -2,14 +2,15 @@ name: release
 
 # Publishing a GitHub release builds the packages for the three systems and
 # attaches them to that release. The tag must be "v" + the version in
-# mygo.config.ts. Run it by hand with a tag to rebuild an existing release.
+# mygo.config.ts. Run it by hand with a tag that includes the signing
+# configuration to rebuild an existing release.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: 已有 release 的标签,如 v0.1.0
+        description: 含签名配置的 release 标签
         required: true
 
 permissions:
@@ -67,13 +68,68 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      - name: Set up macOS signing and notarization
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          for secret in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            if [ -z "${!secret}" ]; then
+              echo "::error::Missing GitHub Actions secret $secret"
+              exit 1
+            fi
+          done
+
+          umask 077
+          keychain="$RUNNER_TEMP/sportsmeet-signing.keychain-db"
+          certificate="$RUNNER_TEMP/sportsmeet-signing.p12"
+          trap 'rm -f "$certificate"' EXIT
+          keychain_password=$(openssl rand -base64 24)
+          echo "::add-mask::$keychain_password"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$certificate"
+          security import "$certificate" -k "$keychain" -f pkcs12 \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain
+
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -v team="$APPLE_TEAM_ID" \
+            'index($0, "\"Developer ID Application: ") && index($0, "(" team ")\"") {print $2}')
+          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "::error::Expected one valid Developer ID Application identity for APPLE_TEAM_ID"
+            exit 1
+          fi
+          xcrun notarytool store-credentials sportsmeet-release --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
+          echo "MACOS_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "MACOS_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
       # mygo build signs the update files with the key and uploads them with
       # the installers to the release of this version: installed apps read
       # update-<platform>.json from the latest release.
       - name: Build and upload
         env:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: bunx mygo build -platform ${{ matrix.platform }} -skip-notarize -upload
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            bun -e '
+              import config from "./mygo.config.ts";
+              if (config.macos?.signingIdentity !== process.env.MACOS_SIGNING_IDENTITY ||
+                  config.macos?.notarize?.keychainProfile !== "sportsmeet-release" ||
+                  config.macos?.notarize?.keychain !== process.env.MACOS_SIGNING_KEYCHAIN) {
+                console.error("::error::This release tag must configure macOS signing and notarization");
+                process.exit(1);
+              }
+            '
+          fi
+          bunx mygo build -platform "$PLATFORM" -upload
 
       # The portable package is the built app in an archive, run from wherever
       # it is unpacked. Linux has it already: the .tar.gz that mygo uploads.
@@ -81,6 +137,8 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: build/${{ matrix.dir }}
         run: |
+          codesign --verify --deep --strict SportsMeet.app
+          xcrun stapler validate SportsMeet.app
           zip="$RUNNER_TEMP/sportsmeet-$VERSION-${{ matrix.dir }}-portable.zip"
           ditto -c -k --sequesterRsrc --keepParent SportsMeet.app "$zip"
           gh release upload "$TAG" "$zip" --clobber --repo "$GITHUB_REPOSITORY"
@@ -95,3 +153,11 @@ jobs:
           { tr -d '\r' < .mygo-files; echo .mygo-files; } | grep -v '^$' > "$RUNNER_TEMP/portable-files"
           7z a -tzip "$zip" "@$RUNNER_TEMP/portable-files"
           gh release upload "$TAG" "$zip" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Remove macOS signing keychain
+        if: always() && runner.os == 'macOS'
+        run: |
+          keychain="$RUNNER_TEMP/sportsmeet-signing.keychain-db"
+          if [ -f "$keychain" ]; then
+            security delete-keychain "$keychain"
+          fi
