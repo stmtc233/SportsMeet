@@ -1,5 +1,39 @@
 # 发布说明
 
+## 0.1.1
+
+### 新增
+
+- 「创建示例赛事」：一键生成覆盖报名、编排、成绩、全能与团体总分的完整虚构赛事，便于体验和演示。
+- 团体总分可切换为奖牌榜，按金牌优先或奖牌总数优先排序，打印团体总分表同步显示。
+- 运动员的性别认同与参赛类别分开设置；性别认同为可选个人资料，不影响报名，默认报表不打印。
+- 打印样式：在「设置 → 打印样式」调整纸张、边距与字体，可导入导出样式文件并回退历史版本；赛事可加 Markdown 前置页与图片，AI 可经 MCP 定制样式与模板。
+- 可先为全部轮次排好时间，晋级者确定后再编排，已排时间保留；日程页可批量设置轮次开始时间。
+- 「赛事设置 → 赛事文件」可导入计时系统的成绩文件写回成绩，并可附带下一轮的晋级编排。
+
+### 改进
+
+- macOS 安装包与便携包经 Apple 签名公证，下载后可直接打开。
+- 界面文字不再被双击或拖动误选中，输入框照常可选。
+- 赛事交换格式升为 v12，成绩交换格式升为 v2，仍可读取以往版本的文件。
+
+### 下载安装
+
+| 系统 | 安装包 | 便携版 |
+|---|---|---|
+| macOS 12 及以上，Intel 与 Apple 芯片通用 | `sportsmeet-0.1.1.dmg` | `sportsmeet-0.1.1-darwin-universal-portable.zip` |
+| Windows 10 / 11，x86-64 | `sportsmeet-setup-0.1.1-amd64.exe` | `sportsmeet-0.1.1-windows-amd64-portable.zip` |
+| Linux x86-64 | `sportsmeet_0.1.1_amd64.deb`、`sportsmeet-0.1.1-1.x86_64.rpm` | `sportsmeet-0.1.1-linux-amd64.tar.gz` |
+| Linux ARM64（aarch64） | `sportsmeet_0.1.1_arm64.deb`、`sportsmeet-0.1.1-1.aarch64.rpm` | `sportsmeet-0.1.1-linux-arm64.tar.gz` |
+
+已有用户可在「设置 → 关于」检查更新。升级时数据库会自动迁移，迁移前的副本保存在数据目录的 backups 文件夹，建议升级前另行导出赛事备份。
+
+### 使用须知
+
+Windows 安装包尚未签名，可能出现 SmartScreen 提示。号码布自动编号与打印、风速录入、破纪录标记和奖状打印暂未提供。
+
+[使用文档](https://stmtc233.github.io/SportsMeet/docs.html) · [反馈问题](https://github.com/stmtc233/SportsMeet/issues)
+
 ## 0.1.0
 
 SportsMeet 首个正式版。免费开源的单机田径与校园运动会编排软件，在一台电脑上完成报名、编排、打印、成绩录入与排名，赛事数据保存在本机。
