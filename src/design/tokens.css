@@ -164,6 +164,20 @@ html {
   font-variant-numeric: tabular-nums;
   color: var(--st-text);
   background: var(--st-bg);
+  /* Desktop app, not a web page: labels and table cells aren't selectable,
+     so double-clicks and drags don't paint selection highlights. */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* Editable fields and explicitly copyable text stay selectable. */
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+.st-selectable {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 body {
