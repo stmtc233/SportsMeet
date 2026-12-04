@@ -13,6 +13,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 ![MCP](https://img.shields.io/badge/MCP-%E6%9C%AC%E6%9C%BA-8a63d2)
+[![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/apps/sportsmeet)
 
 [官网](https://stmtc233.github.io/SportsMeet/) · [使用文档](https://stmtc233.github.io/SportsMeet/docs.html) · [下载](https://github.com/stmtc233/SportsMeet/releases) · [反馈问题](https://github.com/stmtc233/SportsMeet/issues)
 
