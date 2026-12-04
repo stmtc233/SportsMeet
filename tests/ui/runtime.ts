@@ -180,6 +180,9 @@ export async function installRuntime(page: Page, options: { emptyMeets?: boolean
     (globalThis as any).mygo = {
       on: (_: string, fn: (change: unknown) => void) => { listeners.add(fn); return () => listeners.delete(fn); },
       once: () => () => {},
+      // Generated clients call callWith; route it through call so tests that
+      // replace mygo.call keep intercepting every method.
+      callWith: (method: string, args: unknown[]) => (globalThis as any).mygo.call(method, ...args),
       call: async (method: string, ...args: any[]) => {
         switch (method) {
           case "Groups.List": return options.groups ? [{ id: "g1", meetId: "meet", name: "高一", ordinal: 1, events: 0, units: 1, athletes: 0 }] : [];
