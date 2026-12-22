@@ -172,6 +172,10 @@ func backup(dir string, now, version int64) error {
 	return nil
 }
 
+// ErrNewer means the data was last opened by a newer version of the app,
+// whose tables this one does not know.
+var ErrNewer = errors.New("数据来自更新的版本")
+
 // pending returns the migration files not yet applied, in order, and the
 // newest version that is (0 for a new database).
 func pending(ctx context.Context, db *sqlite.DB) (names []string, newest int64, err error) {
@@ -183,7 +187,7 @@ func pending(ctx context.Context, db *sqlite.DB) (names []string, newest int64, 
 	if err != nil {
 		return nil, 0, err
 	}
-	done := map[int64]bool{}
+	done, known := map[int64]bool{}, int64(0)
 	for _, r := range rows.Values {
 		v := r[0].(int64)
 		done[v] = true
@@ -198,9 +202,13 @@ func pending(ctx context.Context, db *sqlite.DB) (names []string, newest int64, 
 		if err != nil {
 			return nil, 0, err
 		}
+		known = max(known, v)
 		if !done[v] {
 			names = append(names, f.Name())
 		}
+	}
+	if newest > known {
+		return nil, 0, ErrNewer
 	}
 	sort.Strings(names)
 	return names, newest, nil

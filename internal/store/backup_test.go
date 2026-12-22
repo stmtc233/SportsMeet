@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -94,6 +95,27 @@ func rollback(t *testing.T, dir string, stmts []sqlite.Statement) {
 	defer db.Close()
 	if _, err := db.Transaction(ctx, stmts); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A database a newer version has migrated is refused and left as it is.
+func TestOpenRefusesNewerData(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Write(context.Background(), Stmt("INSERT INTO schema_migrations(version, applied_at) VALUES (9999, 0)")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(context.Background(), dir); !errors.Is(err, ErrNewer) {
+		t.Fatalf("err = %v, want ErrNewer", err)
+	}
+	if got := backups(t, dir); len(got) != 0 {
+		t.Fatalf("backups = %v", got)
 	}
 }
 

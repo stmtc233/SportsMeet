@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 
 	"github.com/egoist/mygo"
@@ -55,7 +56,11 @@ func main() {
 			// Without its data the app has nothing to show; say why
 			// instead of vanishing.
 			log.Print(err)
-			mygo.Dialog.Error("无法打开数据", "数据未改动，请关闭其他 SportsMeet 窗口后重试。\n\n"+dir+"\n"+err.Error())
+			hint := "数据未改动，请关闭其他 SportsMeet 窗口后重试。"
+			if errors.Is(err, store.ErrNewer) {
+				hint = "数据未改动，请安装最新版 SportsMeet 后再打开。"
+			}
+			mygo.Dialog.Error("无法打开数据", hint+"\n\n"+dir+"\n"+err.Error())
 			mygo.App.Exit(1)
 			return
 		}
