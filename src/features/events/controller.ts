@@ -26,16 +26,6 @@ export function useEventRules(input: EventInput, enabled: boolean) {
   return rules;
 }
 
-export function useTeamSizeWarning(event: Event, count: number) {
-  const [warning, setWarning] = useState("");
-  useEffect(() => {
-    let live = true;
-    void Events.teamSizeWarning(event, count).then((w) => { if (live) setWarning(w); }).catch(() => {});
-    return () => { live = false; };
-  }, [event, count]);
-  return warning;
-}
-
 /** The 报名限制 entering ids would exceed, from Go; nothing while ids is empty. */
 export function useEntryLimitWarnings(eventId: string, ids: string[]) {
   const [warnings, setWarnings] = useState<string[]>([]);

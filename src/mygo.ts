@@ -2406,7 +2406,6 @@ export const Events = {
   save: bind<[string, string, EventInput], Event | null>("Events.Save", (meetID: string, id: string, in_: EventInput) => [meetID, id, in_]),
   /** SaveTeam creates or edits a relay team and its ordered roster. */
   saveTeam: bind<[string, string, TeamInput], Team | null>("Events.SaveTeam", (eventID: string, id: string, in_: TeamInput) => [eventID, id, in_]),
-  teamSizeWarning: bind<[Event, number], string>("Events.TeamSizeWarning", (event: Event, count: number) => [event, count]),
   teamWarnings: bind<[string, string[]], string[]>("Events.TeamWarnings", (eventID: string, memberIDs: string[]) => [eventID, memberIDs]),
 } as const;
 
@@ -2662,17 +2661,14 @@ export const Exchange = {
 export const Marks = {
   /** EventName composes 「男子100m 初中组」 for previews. */
   eventName: bind<[CompetitionGender, string, string], string>("Marks.EventName", (gender: CompetitionGender, discipline: string, group: string) => [gender, discipline, group]),
-  format: bind<[EventKind, number], string>("Marks.Format", (kind: EventKind, mark: number) => [kind, mark]),
   /**
    * Normalize parses typed input and returns it as marks are shown, so a
    * field can tidy what was typed.
    */
   normalize: bind<[EventKind, string], string>("Marks.Normalize", (kind: EventKind, input: string) => [kind, input]),
-  /** Format shows a mark of kind. */
+  /** NormalizeEvent is Normalize under an event's own configuration. */
   normalizeEvent: bind<[Event, string], string>("Marks.NormalizeEvent", (event: Event, input: string) => [event, input]),
   normalizeHeight: bind<[string], string>("Marks.NormalizeHeight", (input: string) => [input]),
-  /** Parse reads typed input as a mark of kind. */
-  parse: bind<[EventKind, string], number>("Marks.Parse", (kind: EventKind, input: string) => [kind, input]),
 } as const;
 
 /** App tells the page about the app itself. */

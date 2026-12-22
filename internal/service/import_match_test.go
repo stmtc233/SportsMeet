@@ -38,7 +38,11 @@ func TestFindEventOpenToGroups(t *testing.T) {
 	for _, c := range []struct{ token, group, want string }{
 		{"100m", "g1", "open"}, {"100m", "g2", "g2"}, {"跳远", "g1", "jump"}, {"100m", "", ""},
 	} {
-		if got := matchEvent(events, c.token, domain.GenderMale, c.group); got != c.want {
+		got := ""
+		if e, _ := findEvent(events, c.token, domain.GenderMale, c.group, false); e != nil {
+			got = e.ID
+		}
+		if got != c.want {
 			t.Errorf("%s in %q = %q, want %q", c.token, c.group, got, c.want)
 		}
 	}

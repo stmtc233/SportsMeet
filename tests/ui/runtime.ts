@@ -367,7 +367,6 @@ export async function installRuntime(page: Page, options: { emptyMeets?: boolean
             const n = args[1].length;
             return event.relayLegCount > 0 && event.relayLegCount !== n ? ["棒数与项目建议不符"] : event.teamSize > 0 && event.teamSize !== n ? ["人数与项目建议不符"] : [];
           }
-          case "Events.TeamSizeWarning": return args[0].relayLegCount > 0 && args[0].relayLegCount !== args[1] ? "棒数与项目建议不符" : args[0].teamSize > 0 && args[0].teamSize !== args[1] ? "人数与项目建议不符" : "";
           case "Events.Save": {
             (globalThis as any).__eventCalls.push(structuredClone(args));
             Object.assign(event, args[2], { name: args[2].name || `${args[2].gender === "混合" ? "混合" : args[2].gender === "女" ? "女子" : "男子"}${args[2].discipline}` });

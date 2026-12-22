@@ -73,10 +73,6 @@ export function StTag({ tone = "neutral", children }: { tone?: Tone; children: R
   return <span className={`st-tag st-tone-${tone}`}>{children}</span>;
 }
 
-export function StDivider() {
-  return <hr className="st-divider" />;
-}
-
 /** What a list shows when it has nothing. */
 export function StEmpty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (

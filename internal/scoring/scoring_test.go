@@ -153,15 +153,16 @@ func TestRankFieldTieBreaks(t *testing.T) {
 }
 
 func TestFieldRecords(t *testing.T) {
-	a, err := ParseAttempt(domain.KindDistance, " x ")
+	jump := domain.Event{Kind: domain.KindDistance}
+	a, err := ParseEventAttempt(jump, " x ")
 	if err != nil || a.Outcome != "foul" {
 		t.Fatalf("foul = %+v, %v", a, err)
 	}
-	a, _ = ParseAttempt(domain.KindDistance, "6.52")
-	if a.Outcome != "valid" || *a.Mark != 6520 || FormatAttempt(domain.KindDistance, a) != "6.52" {
+	a, _ = ParseEventAttempt(jump, "6.52")
+	if a.Outcome != "valid" || *a.Mark != 6520 || FormatEventAttempt(jump, a) != "6.52" {
 		t.Fatalf("valid = %+v", a)
 	}
-	if _, err := ParseAttempt(domain.KindDistance, "abc"); err == nil {
+	if _, err := ParseEventAttempt(jump, "abc"); err == nil {
 		t.Fatal("abc parsed")
 	}
 	if s, err := ParseTrials("xo"); err != nil || s != "XO" {
@@ -170,8 +171,8 @@ func TestFieldRecords(t *testing.T) {
 	if _, err := ParseTrials("XXXX"); err == nil {
 		t.Fatal("four trials accepted")
 	}
-	if m, ok := BestAttempt([]domain.Attempt{{Outcome: "foul"}, {Outcome: "valid", Mark: i64p(5)}, {Outcome: "valid", Mark: i64p(9)}}); !ok || m != 9 {
-		t.Fatalf("BestAttempt = %d, %v", m, ok)
+	if m, ok, err := Aggregate(jump, []domain.Attempt{{Outcome: "foul"}, {Outcome: "valid", Mark: i64p(5)}, {Outcome: "valid", Mark: i64p(9)}}); err != nil || !ok || m != 9 {
+		t.Fatalf("Aggregate = %d, %v", m, ok)
 	}
 	if m, ok := ClearedHeight([]domain.Bar{{Height: 1500, Trials: "O"}, {Height: 1550, Trials: "XO"}, {Height: 1600, Trials: "XXX"}}); !ok || m != 1550 {
 		t.Fatalf("ClearedHeight = %d, %v", m, ok)

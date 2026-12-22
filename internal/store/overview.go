@@ -92,14 +92,6 @@ func (s *Store) AthleteIdentityMatches(ctx context.Context, a domain.Athlete) ([
 		a.MeetID, domain.NormalizeText(a.Bib), a.MeetID, domain.NormalizeText(a.StudentNumber), a.ID)
 }
 
-func (s *Store) AthleteExists(ctx context.Context, meetID, id string) (bool, error) {
-	rows, err := s.Query(ctx, `SELECT EXISTS(SELECT 1 FROM athletes WHERE id=? AND meet_id=?)`, id, meetID)
-	if err != nil {
-		return false, err
-	}
-	return i64(rows.Values[0][0]) != 0, nil
-}
-
 func (s *Store) AthleteNameExists(ctx context.Context, meetID, exceptID, name string) (bool, error) {
 	rows, err := s.Query(ctx, `SELECT EXISTS(SELECT 1 FROM athletes WHERE meet_id=? AND name_key=? AND id<>?)`, meetID, domain.NormalizeText(name), exceptID)
 	if err != nil {

@@ -73,7 +73,3 @@ func (s *Service) EventRules(in EventInput) (*domain.EventRules, error) {
 	r := e.Rules()
 	return &r, nil
 }
-
-func (s *Service) TeamSizeWarning(event domain.Event, count int) string {
-	return event.TeamSizeWarning(count)
-}

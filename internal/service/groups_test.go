@@ -426,8 +426,14 @@ func TestGroupAmbiguousDisplayNamesUseContext(t *testing.T) {
 		{ID: "a", Gender: domain.GenderMale, Discipline: "100m", Name: "短跑", GroupID: "g1", Kind: domain.KindTrack},
 		{ID: "b", Gender: domain.GenderMale, Discipline: "100m", Name: "短跑", GroupID: "g2", Kind: domain.KindTrack},
 	}
-	if matchEvent(events, "短跑", domain.GenderMale) != "" || matchEvent(events, "短跑", domain.GenderMale, "g2") != "b" || matchEvent(events, "100m", domain.GenderMale, "g1") != "a" {
-		t.Fatal("ambiguous display name matched first event")
+	for _, c := range []struct{ token, group, want string }{{"短跑", "", ""}, {"短跑", "g2", "b"}, {"100m", "g1", "a"}} {
+		got := ""
+		if e, _ := findEvent(events, c.token, domain.GenderMale, c.group, false); e != nil {
+			got = e.ID
+		}
+		if got != c.want {
+			t.Fatalf("%s in %q = %q, want %q", c.token, c.group, got, c.want)
+		}
 	}
 }
 

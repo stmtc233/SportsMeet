@@ -238,10 +238,6 @@ func (e Events) Presets() []service.EventPreset { return e.Svc.EventPresets() }
 
 func (e Events) Rules(in service.EventInput) (*domain.EventRules, error) { return e.Svc.EventRules(in) }
 
-func (e Events) TeamSizeWarning(event domain.Event, count int) string {
-	return e.Svc.TeamSizeWarning(event, count)
-}
-
 // List returns a meet's events with their progress.
 func (e Events) List(ctx context.Context, meetID string) ([]service.EventRow, error) {
 	return e.Svc.ListEvents(ctx, meetID)
@@ -575,12 +571,7 @@ func (Marks) NormalizeHeight(input string) (string, error) {
 	return scoring.FormatMark(domain.KindHeight, h), nil
 }
 
-// Parse reads typed input as a mark of kind.
-func (Marks) Parse(kind domain.EventKind, input string) (int64, error) {
-	return scoring.ParseMark(kind, input)
-}
-
-// Format shows a mark of kind.
+// NormalizeEvent is Normalize under an event's own configuration.
 func (Marks) NormalizeEvent(event domain.Event, input string) (string, error) {
 	if err := event.NormalizeConfig(); err != nil {
 		return "", err
@@ -591,8 +582,6 @@ func (Marks) NormalizeEvent(event domain.Event, input string) (string, error) {
 	}
 	return scoring.FormatEventMark(event, mark), nil
 }
-
-func (Marks) Format(kind domain.EventKind, mark int64) string { return scoring.FormatMark(kind, mark) }
 
 // Normalize parses typed input and returns it as marks are shown, so a
 // field can tidy what was typed.

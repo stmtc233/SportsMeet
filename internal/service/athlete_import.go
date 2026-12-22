@@ -807,18 +807,6 @@ func findEvent(events []domain.Event, token string, gender domain.CompetitionGen
 	return nil, len(found)
 }
 
-// matchEvent is findEvent among individual events, by id; "" = none.
-func matchEvent(events []domain.Event, token string, gender domain.CompetitionGender, groupID ...string) string {
-	g := ""
-	if len(groupID) > 0 {
-		g = groupID[0]
-	}
-	if e, _ := findEvent(events, token, gender, g, false); e != nil {
-		return e.ID
-	}
-	return ""
-}
-
 // PreviewAthleteImport reports what importing the table would do.
 func (s *Service) PreviewAthleteImport(ctx context.Context, meetID string, in AthleteImport) (*AthleteImportPreview, error) {
 	plan, err := s.planAthleteImport(ctx, meetID, in, nil)
