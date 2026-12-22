@@ -217,6 +217,17 @@ func resultTextEvent(event domain.Event, r *domain.Result) string {
 	return string(r.Status)
 }
 
+// changeTexts shows a result before and after a change. Marks shown alike
+// at hundredths get their last digit, so the change can be seen.
+func changeTexts(event domain.Event, before, after *domain.Result) (string, string) {
+	a, b := resultTextEvent(event, before), resultTextEvent(event, after)
+	if a != b || before == nil || before.Mark == nil || after.Mark == nil || *before.Mark == *after.Mark {
+		return a, b
+	}
+	exact := func(m int64) string { return fmt.Sprintf("%s%d", scoring.FormatEventMark(event, m-m%10), m%10) }
+	return exact(*before.Mark), exact(*after.Mark)
+}
+
 // SaveResults records what was typed for slots of one heat, then
 // recomputes the places and Q / q of its round. Places always come from
 // scoring; callers cannot set them.

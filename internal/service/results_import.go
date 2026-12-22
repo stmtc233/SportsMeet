@@ -192,9 +192,9 @@ func (s *Service) planResultsImport(ctx context.Context, data []byte, meetID str
 					r.TieBreak = old.TieBreak // a ruling holds while the marks it ruled on stay
 				}
 			}
-			before, after := resultTextEvent(st.event, old), resultTextEvent(st.event, r)
+			before, after := changeTexts(st.event, old, r)
 			switch {
-			case old != nil && before == after && old.Note == r.Note:
+			case old != nil && sameStanding(old, r) && old.Note == r.Note:
 				p.ResultsUnchanged++
 				continue
 			case old == nil:

@@ -734,7 +734,8 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 						}
 						if was := oh.Slots[i].Result; was == nil {
 							p.ResultsNew++
-						} else if a, b := resultTextEvent(config, was), resultTextEvent(config, sl.Result); a != b {
+						} else if !sameStanding(was, sl.Result) {
+							a, b := changeTexts(target, was, sl.Result)
 							p.ResultsOverwritten++
 							p.Overwrites = append(p.Overwrites, ResultChange{Athlete: label + " " + athleteName(ex.Athletes, sl.CompetitorID()) + teamNames[sl.TeamID], Before: a, After: b})
 						} else {

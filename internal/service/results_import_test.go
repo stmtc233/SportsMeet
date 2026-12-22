@@ -116,6 +116,39 @@ func TestImportResultsNamesakes(t *testing.T) {
 	}
 }
 
+// Marks a millisecond apart are different results, though both show 12.35.
+func TestImportResultsMilliseconds(t *testing.T) {
+	f := newFixture(t, 2, track())
+	f.addHeat(0, f.athletes...)
+	heat := f.detail().Rounds[0].Heats[0].ID
+	must(t, f.svc.SaveResults(f.ctx, ui, heat, []ResultInput{{Position: 1, Mark: "12.350"}, {Position: 2, Mark: "12.345"}}))
+	data := resultsFile(t, f.meet, heat,
+		interchange.HeatResult{Position: 1, AthleteID: f.athletes[0], Status: "OK", Mark: ms(12341)},
+		interchange.HeatResult{Position: 2, AthleteID: f.athletes[1], Status: "OK", Mark: ms(12345)})
+	p, err := f.svc.PreviewResultsImport(f.ctx, data, f.meet)
+	must(t, err)
+	if p.ResultsOverwritten != 1 || p.ResultsUnchanged != 1 || p.Overwrites[0].Before != "12.350" || p.Overwrites[0].After != "12.341" {
+		t.Fatalf("preview = %+v", p)
+	}
+	_, err = f.svc.ImportResults(f.ctx, ui, data, f.meet, p.Hash)
+	must(t, err)
+	if r := f.detail().Rounds[0].Heats[0].Slots[0].Result; *r.Mark != 12341 || *r.Rank != 1 {
+		t.Fatalf("result = %+v", r)
+	}
+
+	// The same through a meet file.
+	file, err := f.svc.ExportMeet(f.ctx, f.meet)
+	must(t, err)
+	file.Events[0].Rounds[0].Heats[0].Slots[0].Result.Mark = ms(12349)
+	data, err = interchange.Encode(file)
+	must(t, err)
+	mp, err := f.svc.PreviewImport(f.ctx, data, f.meet)
+	must(t, err)
+	if mp.ResultsOverwritten != 1 || mp.Overwrites[0].After != "12.349" {
+		t.Fatalf("meet preview = %+v", mp)
+	}
+}
+
 func TestImportResultsRefusals(t *testing.T) {
 	f := newFixture(t, 2, track())
 	f.enter(f.athletes...)
