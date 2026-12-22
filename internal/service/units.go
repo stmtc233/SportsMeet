@@ -112,8 +112,16 @@ func sameGroups(a, b []string) bool {
 func (s *Service) DeleteUnit(ctx context.Context, src store.Source, meetID, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	units, err := s.store.ListUnits(ctx, meetID)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(units, func(u domain.Unit) bool { return u.ID == id })
+	if i < 0 {
+		return invalid("参赛单位不存在或已删除")
+	}
 	return s.write(ctx,
-		store.Audit{Source: src, Action: "unit.deleted", MeetID: meetID, Detail: map[string]string{"unitId": id}},
+		store.Audit{Source: src, Action: "unit.deleted", MeetID: meetID, Message: units[i].Name, Detail: map[string]string{"unitId": id}},
 		Change{Kind: "units", MeetID: meetID},
 		store.Stmt(`DELETE FROM units WHERE id = ? AND meet_id = ?`, id, meetID))
 }

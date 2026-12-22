@@ -126,6 +126,17 @@ func TestAthleteIdentityAndDelete(t *testing.T) {
 	}
 }
 
+func TestDeleteUnitLogsName(t *testing.T) {
+	f := newFixture(t, 0, EventInput{})
+	must(t, f.svc.DeleteUnit(f.ctx, ui, f.meet, f.units[0]))
+	wantInvalid(t, f.svc.DeleteUnit(f.ctx, ui, f.meet, f.units[0]), "已删除")
+	rows, err := f.svc.store.Query(f.ctx, `SELECT message FROM audit_log WHERE action = 'unit.deleted'`)
+	must(t, err)
+	if len(rows.Values) != 1 || rows.Values[0][0] != "一班" {
+		t.Fatalf("log = %v", rows.Values)
+	}
+}
+
 func TestEventRules(t *testing.T) {
 	f := newFixture(t, 0, track())
 	_, err := f.svc.SaveEvent(f.ctx, ui, f.meet, "", EventInput{Gender: "男子", Discipline: "100 米", Kind: "track"})
