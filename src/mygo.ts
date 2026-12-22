@@ -1621,6 +1621,11 @@ export interface ResultInput {
   /** height: confirm this competitor's final record; false saves progress */
   heightFinished?: boolean;
   position: number;
+  /**
+   * CompetitorID is who the result is meant for; the save is refused when
+   * someone else is at Position now. MCP must give it.
+   */
+  competitorId?: string;
   /** "" = from the marks: OK, or NM for a field record without a valid mark */
   status?: string;
   /** timed events, and field events without a record */

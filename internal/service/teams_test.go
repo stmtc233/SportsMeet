@@ -64,7 +64,7 @@ func TestRelayCompleteWorkflow(t *testing.T) {
 			t.Fatalf("team slots: %+v", h.Slots)
 		}
 		// Team ranks and Q/q are calculated only once every heat is complete.
-		confirm(t, f, Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{{Position: 4, Mark: fmt.Sprintf("%d.00", 50+i)}, {Position: 5, Mark: fmt.Sprintf("%d.00", 55+i)}}})
+		confirm(t, f, Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{{Position: 4, CompetitorID: h.Slots[0].CompetitorID, Mark: fmt.Sprintf("%d.00", 50+i)}, {Position: 5, CompetitorID: h.Slots[1].CompetitorID, Mark: fmt.Sprintf("%d.00", 55+i)}}})
 	}
 	d = f.detail()
 	qualified := 0
@@ -199,7 +199,7 @@ func TestRelayValidationAndGuards(t *testing.T) {
 	_, err = f.svc.SaveTeam(f.ctx, ui, f.event, a.ID, TeamInput{Name: "A队", MemberIDs: []string{f.athletes[1], f.athletes[0], f.athletes[2], f.athletes[3]}})
 	wantInvalid(t, err, "棒次")
 	// Name edits keep results, and stale confirmation includes team definitions.
-	op := Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{{Position: 2, Mark: "49.12"}}}
+	op := Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{{Position: 2, CompetitorID: h.Slots[0].CompetitorID, Mark: "49.12"}}}
 	p, err := f.svc.PreviewMutation(f.ctx, op)
 	must(t, err)
 	_, err = f.svc.SaveTeam(f.ctx, ui, f.event, a.ID, TeamInput{Name: "A队更名", UnitID: a.UnitID, MemberIDs: a.MemberIDs})

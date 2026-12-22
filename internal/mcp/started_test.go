@@ -89,7 +89,7 @@ func TestSDKHeatStarted(t *testing.T) {
 		t.Fatalf("before results: %+v", heat)
 	}
 	// The first results record the start with the clock.
-	call("set_results", map[string]any{"heatId": heat["id"], "results": []map[string]any{{"position": 4, "mark": "12.34"}}}, false)
+	call("set_results", map[string]any{"heatId": heat["id"], "results": []map[string]any{{"position": 4, "competitorId": heat["slots"].([]any)[0].(map[string]any)["competitorId"], "mark": "12.34"}}}, false)
 	recorded := domain.WallClock(now, time.Local)
 	heat = firstHeat()
 	if heat["startedAt"] != recorded || heat["startDeltaText"] != domain.StartDeltaText("2026-11-12T09:30", recorded) {

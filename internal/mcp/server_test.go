@@ -342,7 +342,7 @@ func TestSDKClientToolsAndConfirmation(t *testing.T) {
 		t.Fatalf("round start: %+v", started)
 	}
 
-	resultArgs := map[string]any{"heatId": heat["id"], "results": []map[string]any{{"position": position, "mark": "12.34"}}}
+	resultArgs := map[string]any{"heatId": heat["id"], "results": []map[string]any{{"position": position, "competitorId": heat["slots"].([]any)[0].(map[string]any)["competitorId"], "mark": "12.34"}}}
 	call("set_results", resultArgs, false)
 	call("schedule_heats", scheduleArgs, true) // Scores arriving after preview invalidate it.
 	scoredPreview := call("preview_schedule", map[string]any{"request": request}, false)
@@ -422,7 +422,7 @@ func TestSDKClientToolsAndConfirmation(t *testing.T) {
 		t.Fatalf("set_heat_time persisted: %+v", h)
 	}
 	rh := rd.Rounds[0].Heats[0]
-	call("set_results", map[string]any{"heatId": rh.ID, "results": []any{map[string]any{"position": rh.Slots[0].Position, "mark": "49.12"}}}, false)
+	call("set_results", map[string]any{"heatId": rh.ID, "results": []any{map[string]any{"position": rh.Slots[0].Position, "competitorId": rh.Slots[0].CompetitorID, "mark": "49.12"}}}, false)
 	rd, err = svc.GetEvent(ctx, relayID)
 	if err != nil {
 		t.Fatal(err)

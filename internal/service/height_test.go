@@ -155,7 +155,7 @@ func TestHeightMCPFinishRequiresConfirmation(t *testing.T) {
 	f := newFixture(t, 1, EventInput{Gender: "男", Discipline: "跳高", Kind: "height"})
 	f.addHeat(0, f.athletes...)
 	h := f.detail().Rounds[0].Heats[0].ID
-	op := Mutation{Action: "set_results", HeatID: h, Results: []ResultInput{{Position: 1, Bars: []BarInput{{"1.50", "O"}}}}}
+	op := Mutation{Action: "set_results", HeatID: h, Results: []ResultInput{{Position: 1, CompetitorID: f.athletes[0], Bars: []BarInput{{"1.50", "O"}}}}}
 	_, err := f.svc.ApplyMutation(f.ctx, op, "", false)
 	must(t, err)
 	if f.detail().Rounds[0].Complete {

@@ -58,7 +58,7 @@ func TestMCPWorkflowRoundTrip(t *testing.T) {
 	for i, h := range d.Rounds[0].Heats {
 		inputs := []ResultInput{}
 		for j, sl := range h.Slots {
-			inputs = append(inputs, ResultInput{Position: sl.Position, Mark: []string{"12.10", "13.20", "12.30", "14.40"}[i*2+j]})
+			inputs = append(inputs, ResultInput{Position: sl.Position, CompetitorID: sl.CompetitorID, Mark: []string{"12.10", "13.20", "12.30", "14.40"}[i*2+j]})
 		}
 		_, err := f.svc.ApplyMutation(f.ctx, Mutation{Action: "set_results", HeatID: h.ID, Results: inputs}, "", false)
 		must(t, err)
@@ -115,8 +115,14 @@ func TestMCPResultsConfirmationAndStale(t *testing.T) {
 	h := f.detail().Rounds[0].Heats[0]
 	op := Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{{Position: 1, Mark: "12.00"}, {Position: 2, Status: "DNS"}}}
 	_, err := f.svc.ApplyMutation(f.ctx, op, "", false)
+	wantInvalid(t, err, "competitorId")
+	op.Results[0].CompetitorID, op.Results[1].CompetitorID = f.athletes[1], f.athletes[0] // the lanes were swapped
+	_, err = f.svc.ApplyMutation(f.ctx, op, "", false)
+	wantInvalid(t, err, "已换人")
+	op.Results[0].CompetitorID, op.Results[1].CompetitorID = f.athletes[0], f.athletes[1]
+	_, err = f.svc.ApplyMutation(f.ctx, op, "", false)
 	must(t, err)
-	op.Results = []ResultInput{{Position: 1, Mark: "11.00"}}
+	op.Results = []ResultInput{{Position: 1, CompetitorID: f.athletes[0], Mark: "11.00"}}
 	p, err := f.svc.PreviewMutation(f.ctx, op)
 	must(t, err)
 	_, err = f.svc.ApplyMutation(f.ctx, op, "", false)
@@ -130,14 +136,14 @@ func TestMCPResultsConfirmationAndStale(t *testing.T) {
 	if f.detail().Rounds[0].Heats[0].Slots[0].Result.MarkText != "11.00" {
 		t.Fatal("overwrite not committed")
 	}
-	op.Results = []ResultInput{{Position: 1}}
+	op.Results = []ResultInput{{Position: 1, CompetitorID: f.athletes[0]}}
 	p, err = f.svc.PreviewMutation(f.ctx, op)
 	must(t, err)
 	if len(p.Errors) == 0 || p.PreviewHash != "" {
 		t.Fatal("MCP must not clear results")
 	}
 	// Changing only the note is audited with full previous and next records.
-	op.Results = []ResultInput{{Position: 1, Mark: "11.00", Note: "裁判复核"}}
+	op.Results = []ResultInput{{Position: 1, CompetitorID: f.athletes[0], Mark: "11.00", Note: "裁判复核"}}
 	previewApply(t, f.svc, op)
 	rows, err := f.svc.store.Query(f.ctx, `SELECT detail_json FROM audit_log WHERE action = 'results.saved' ORDER BY rowid DESC LIMIT 1`)
 	must(t, err)
@@ -288,11 +294,11 @@ func TestMCPFieldRecordsAndRollback(t *testing.T) {
 			f := newFixture(t, 2, EventInput{Gender: "男", Discipline: "田赛", Kind: kind})
 			f.addHeat(0, f.athletes...)
 			h := f.detail().Rounds[0].Heats[0]
-			result := ResultInput{Position: 1, Attempts: []string{"5.10", "X", "5.30"}}
+			result := ResultInput{Position: 1, CompetitorID: f.athletes[0], Attempts: []string{"5.10", "X", "5.30"}}
 			if kind == "height" {
-				result = ResultInput{Position: 1, Bars: []BarInput{{Height: "1.50", Trials: "O"}, {Height: "1.55", Trials: "XO"}}}
+				result = ResultInput{Position: 1, CompetitorID: f.athletes[0], Bars: []BarInput{{Height: "1.50", Trials: "O"}, {Height: "1.55", Trials: "XO"}}}
 			}
-			op := Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{result, {Position: 2, Mark: "invalid"}}}
+			op := Mutation{Action: "set_results", HeatID: h.ID, Results: []ResultInput{result, {Position: 2, CompetitorID: f.athletes[1], Mark: "invalid"}}}
 			p, err := f.svc.PreviewMutation(f.ctx, op)
 			must(t, err)
 			if len(p.Errors) == 0 || f.detail().Rounds[0].Heats[0].Slots[0].Result != nil {

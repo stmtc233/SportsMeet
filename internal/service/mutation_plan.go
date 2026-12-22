@@ -226,6 +226,10 @@ func (s *Service) prepareResults(ctx context.Context, in Mutation) (any, bool, e
 					return nil, false, invalid("位置重复")
 				}
 				seen[input.Position] = true
+				// The heat may have been rearranged since the client read it.
+				if input.CompetitorID == "" {
+					return nil, false, invalid("请填写该位置的 competitorId")
+				}
 				// MCP cannot clear a result: deletion of competition records stays in the UI.
 				after, err := buildResultEvent(d.Event, input)
 				if err != nil {

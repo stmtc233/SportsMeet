@@ -15,10 +15,13 @@ import (
 // ResultInput is what was typed for one slot. A row with nothing in it
 // (no status, mark, attempts or trials) removes the slot's result.
 type ResultInput struct {
-	HeightFinished bool   `json:"heightFinished,omitempty"` // height: confirm this competitor's final record; false saves progress
-	Position       int    `json:"position"`
-	Status         string `json:"status,omitempty"` // "" = from the marks: OK, or NM for a field record without a valid mark
-	Mark           string `json:"mark,omitempty"`   // timed events, and field events without a record
+	HeightFinished bool `json:"heightFinished,omitempty"` // height: confirm this competitor's final record; false saves progress
+	Position       int  `json:"position"`
+	// CompetitorID is who the result is meant for; the save is refused when
+	// someone else is at Position now. MCP must give it.
+	CompetitorID string `json:"competitorId,omitempty" jsonschema:"该位置的 competitorId（取自 get_event），必填；位置上已换人时拒绝写入"`
+	Status       string `json:"status,omitempty"` // "" = from the marks: OK, or NM for a field record without a valid mark
+	Mark         string `json:"mark,omitempty"`   // timed events, and field events without a record
 	// Attempts are a distance result's tries in order: a mark, X or -.
 	Attempts []string `json:"attempts,omitempty"`
 	// Bars are a height result's heights; blank trials are skipped.
@@ -269,6 +272,9 @@ func (s *Service) SaveResults(ctx context.Context, src store.Source, heatID stri
 		}
 		if slot == nil || slot.CompetitorID() == "" {
 			return ErrStale
+		}
+		if in.CompetitorID != "" && in.CompetitorID != slot.CompetitorID() {
+			return invalid("%s已换人，请重新读取", positionLabel(st.event, in.Position))
 		}
 		r, err := buildResultEvent(st.event, in)
 		if err != nil {

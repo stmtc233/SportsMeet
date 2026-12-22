@@ -92,7 +92,7 @@ func TestSDKCombinedConfirmationAndConfiguredResults(t *testing.T) {
 		heat := event.Rounds[0].Heats[0]
 		heats = append(heats, heat.ID)
 		mark := []string{"120", "12.50"}[i]
-		call("set_results", map[string]any{"heatId": heat.ID, "results": []service.ResultInput{{Position: 1, Mark: mark}}}, nil, false)
+		call("set_results", map[string]any{"heatId": heat.ID, "results": []service.ResultInput{{Position: 1, CompetitorID: heat.Slots[0].CompetitorID, Mark: mark}}}, nil, false)
 	}
 	call("get_combined", map[string]any{"combinedId": id}, &detail, false)
 	if !detail.Complete || detail.Rows[0].Total != 200 {
