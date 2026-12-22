@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -21,6 +22,7 @@ import (
 	"github.com/stmtc233/sportsmeet/internal/scoring"
 	"github.com/stmtc233/sportsmeet/internal/service"
 	"github.com/stmtc233/sportsmeet/internal/store"
+	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
 // DataChanged is broadcast after every committed write (UI or MCP); pages
@@ -196,7 +198,23 @@ func (Athletes) PickTable(ctx context.Context) (string, error) {
 		return "", ignoreCancel(err)
 	}
 	data, err := readFile(paths[0])
-	return string(data), err
+	if err != nil {
+		return "", err
+	}
+	return tableText(data)
+}
+
+// tableText decodes a table file: UTF-8, or else the GBK that Excel saves
+// CSV files in on a Chinese Windows (GB18030 contains it).
+func tableText(data []byte) (string, error) {
+	if utf8.Valid(data) {
+		return string(data), nil
+	}
+	out, err := simplifiedchinese.GB18030.NewDecoder().Bytes(data)
+	if err != nil {
+		return "", errors.New("文件编码无法识别")
+	}
+	return string(out), nil
 }
 
 // PreviewImport reports what importing the table would do.
