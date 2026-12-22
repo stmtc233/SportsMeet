@@ -163,12 +163,17 @@ func (s *Service) planResultsImport(ctx context.Context, data []byte, meetID str
 		}
 		label = st.event.Name + " " + ir.round.Label() + " " + domain.HeatLabel(heat.Ordinal, heat.Name)
 		changed := false
+		taken := map[string]bool{} // competitors a result of the file already belongs to
 		for _, fr := range fh.Results {
-			slot, how := findImportSlot(st, heat, fr)
+			taken[fr.CompetitorID()] = true
+		}
+		for _, fr := range fh.Results {
+			slot, how := findImportSlot(st, heat, fr, taken)
 			if slot == nil {
 				p.Warnings = append(p.Warnings, fmt.Sprintf("「%s」第 %d 位的参赛者不在本组，未导入", label, fr.Position))
 				continue
 			}
+			taken[slot.CompetitorID()] = true
 			who := st.competitorName(slot.CompetitorID())
 			switch {
 			case how == "check":
@@ -226,8 +231,10 @@ func (s *Service) planResultsImport(ctx context.Context, data []byte, meetID str
 
 // findImportSlot finds where a file result goes in its heat: by the
 // competitor's id, else by the check fields when exactly one competitor
-// of the heat fits (docs/results-format.md §6).
-func findImportSlot(st *eventState, heat *domain.Heat, fr interchange.HeatResult) (*domain.Slot, string) {
+// of the heat fits (docs/results-format.md §6). A competitor whose student
+// number or bib contradicts the file is someone else of the same name, and
+// one in taken has a result of the file already.
+func findImportSlot(st *eventState, heat *domain.Heat, fr interchange.HeatResult, taken map[string]bool) (*domain.Slot, string) {
 	for i := range heat.Slots {
 		if id := heat.Slots[i].CompetitorID(); id != "" && id == fr.CompetitorID() {
 			return &heat.Slots[i], "id"
@@ -248,7 +255,7 @@ func findImportSlot(st *eventState, heat *domain.Heat, fr interchange.HeatResult
 			{func(id string) string { return st.athletes[id].Name }, fr.Check.Name},
 		}
 	}
-	for _, k := range keys {
+	for n, k := range keys {
 		want := domain.NormalizeText(k.want)
 		if want == "" {
 			continue
@@ -259,12 +266,20 @@ func findImportSlot(st *eventState, heat *domain.Heat, fr interchange.HeatResult
 				found = append(found, &heat.Slots[i])
 			}
 		}
-		if len(found) == 1 {
-			return found[0], "check"
+		if len(found) == 0 {
+			continue
 		}
-		if len(found) > 1 {
+		id := found[0].CompetitorID()
+		if len(found) > 1 || taken[id] {
 			return nil, ""
 		}
+		for _, stronger := range keys[:n] {
+			a, b := domain.NormalizeText(stronger.want), domain.NormalizeText(stronger.of(id))
+			if a != "" && b != "" && a != b {
+				return nil, ""
+			}
+		}
+		return found[0], "check"
 	}
 	return nil, ""
 }

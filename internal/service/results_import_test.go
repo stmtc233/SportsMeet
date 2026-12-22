@@ -82,6 +82,40 @@ func TestImportResults(t *testing.T) {
 	}
 }
 
+// The check fields never give one athlete the mark of another.
+func TestImportResultsNamesakes(t *testing.T) {
+	f := newFixture(t, 2, track())
+	_, err := f.svc.SaveAthlete(f.ctx, ui, f.meet, f.athletes[0], AthleteInput{Name: "张伟", Gender: "男", StudentNumber: "S1", Bib: "001"})
+	must(t, err)
+	f.addHeat(0, f.athletes...)
+	heat := f.detail().Rounds[0].Heats[0].ID
+	for _, c := range []struct {
+		name  string
+		check interchange.ResultCheck
+		want  int
+	}{
+		{"other student number", interchange.ResultCheck{StudentNumber: "S2", Name: "张伟"}, 0},
+		{"other bib", interchange.ResultCheck{Bib: "009", Name: "张伟"}, 0},
+		{"new bib, same student number", interchange.ResultCheck{StudentNumber: "s1", Bib: "009"}, 1},
+		{"name only", interchange.ResultCheck{Name: "张伟"}, 1},
+	} {
+		p, err := f.svc.PreviewResultsImport(f.ctx, resultsFile(t, f.meet, heat,
+			interchange.HeatResult{Position: 1, AthleteID: "gone", Check: &c.check, Status: "OK", Mark: ms(12000)}), f.meet)
+		must(t, err)
+		if len(p.Errors) != 0 || p.ResultsNew != c.want || len(p.Warnings) != 1 {
+			t.Errorf("%s: %+v", c.name, p)
+		}
+	}
+	// 张伟 has a result by id; the namesake who left the heat does not replace it.
+	p, err := f.svc.PreviewResultsImport(f.ctx, resultsFile(t, f.meet, heat,
+		interchange.HeatResult{Position: 3, AthleteID: "gone", Check: &interchange.ResultCheck{Name: "张伟"}, Status: "OK", Mark: ms(12000)},
+		interchange.HeatResult{Position: 1, AthleteID: f.athletes[0], Status: "OK", Mark: ms(11000)}), f.meet)
+	must(t, err)
+	if len(p.Errors) != 0 || p.ResultsNew != 1 || len(p.Warnings) != 1 {
+		t.Fatalf("namesake with a result: %+v", p)
+	}
+}
+
 func TestImportResultsRefusals(t *testing.T) {
 	f := newFixture(t, 2, track())
 	f.enter(f.athletes...)
