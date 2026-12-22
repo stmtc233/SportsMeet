@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
@@ -261,6 +262,45 @@ func TestImportIntoExistingMeet(t *testing.T) {
 	}
 	if _, err := f.svc.ImportMeet(f.ctx, ui, []byte(`{}`), "", bad.Hash); err == nil {
 		t.Fatal("an invalid file was imported")
+	}
+}
+
+// Results merged into heats that already hold some are ranked together.
+func TestImportMergeReranks(t *testing.T) {
+	in := track()
+	in.Rounds = []RoundInput{{Stage: "heat", AdvanceByPlace: 1}}
+	f := newFixture(t, 4, in)
+	f.addHeat(0, f.athletes[:2]...)
+	h := f.detail().Rounds[0].Heats[0].ID
+	must(t, f.svc.SaveResults(f.ctx, ui, h, []ResultInput{{Position: 1, Mark: "10.00"}}))
+	file, err := f.svc.ExportMeet(f.ctx, f.meet)
+	must(t, err)
+	heats := &file.Events[0].Rounds[0].Heats
+	(*heats)[0].Slots[0].Result = nil
+	(*heats)[0].Slots[1].Result = &interchange.Result{Status: "OK", Mark: ptr(int64(9900)), Rank: ptr(1)}
+	for _, id := range f.athletes[2:] {
+		file.Events[0].Entries = append(file.Events[0].Entries, interchange.Entry{AthleteID: id})
+	}
+	*heats = append(*heats, interchange.Heat{ID: "new", Ordinal: 2, Slots: []interchange.Slot{
+		{Position: 1, AthleteID: f.athletes[2], Result: &interchange.Result{Status: "OK", Mark: ptr(int64(11000)), Rank: ptr(1)}},
+		{Position: 2, AthleteID: f.athletes[3], Result: &interchange.Result{Status: "OK", Mark: ptr(int64(11500)), Rank: ptr(2)}}}})
+	data, err := interchange.Encode(file)
+	must(t, err)
+	p, err := f.svc.PreviewImport(f.ctx, data, f.meet)
+	must(t, err)
+	if len(p.Errors) != 0 || p.ResultsNew != 3 || p.ResultsOverwritten != 0 {
+		t.Fatalf("preview = %+v", p)
+	}
+	_, err = f.svc.ImportMeet(f.ctx, ui, data, f.meet, p.Hash)
+	must(t, err)
+	got := ""
+	for _, h := range f.detail().Rounds[0].Heats {
+		for _, sl := range h.Slots {
+			got += fmt.Sprintf("%d%s ", *sl.Result.Rank, sl.Result.Qualify)
+		}
+	}
+	if got != "2 1Q 1Q 2 " {
+		t.Fatalf("places = %s", got)
 	}
 }
 

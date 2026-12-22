@@ -554,6 +554,7 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 			return finish()
 		}
 		eventID, reused := match.Events[e.ID]
+		target := config // the event as it is in the meet
 		if reused {
 			for _, old := range ex.Events {
 				if old.ID == eventID {
@@ -561,6 +562,7 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 						p.Errors = append(p.Errors, err.Error())
 						return finish()
 					}
+					target = old
 					if f.Version >= 3 && !reflect.DeepEqual(old.CompetitionConfig, config.CompetitionConfig) {
 						p.Errors = append(p.Errors, "项目计分或参赛配置与文件不符")
 						return finish()
@@ -697,9 +699,12 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 			}
 			placedElsewhere := map[string]int{} // athlete → ordinal of the heat holding them
 			oldHeats := map[int]*domain.Heat{}
+			var merged, added []domain.Heat // the round's heats here with the file's results, and the file's new heats
+			changed := false
 			if old != nil {
-				for i := range old.Heats {
-					h := &old.Heats[i]
+				merged = copyHeats(old.Heats)
+				for i := range merged {
+					h := &merged[i]
 					oldHeats[h.Ordinal] = h
 					for _, sl := range h.Slots {
 						placedElsewhere[sl.CompetitorID()] = h.Ordinal
@@ -735,7 +740,8 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 						} else {
 							continue
 						}
-						plan.stmts = append(plan.stmts, upsertResult(oh.ID, sl.Position, *sl.Result, now))
+						oh.Slots[i].Result = sl.Result
+						changed = true
 					}
 					continue
 				}
@@ -765,9 +771,18 @@ func (s *Service) planImport(ctx context.Context, data []byte, meetID string) (*
 					plan.stmts = append(plan.stmts, insertSlot(heatID, sl))
 					if sl.Result != nil {
 						p.ResultsNew++
-						plan.stmts = append(plan.stmts, upsertResult(heatID, sl.Position, *sl.Result, now))
 					}
 				}
+				added = append(added, domain.Heat{ID: heatID, Slots: slots})
+			}
+			if len(merged) > 0 && (changed || len(added) > 0) {
+				// The file ranked its own marks only; mixed with the ones
+				// here, places and Q / q are worked out again.
+				merged = append(merged, added...)
+				rescoreEvent(target, old.Advance, merged)
+				plan.stmts = append(plan.stmts, resultWrites(storedResults(old.Heats), merged, nil, now)...)
+			} else {
+				plan.stmts = append(plan.stmts, resultWrites(nil, added, nil, now)...)
 			}
 		}
 		// Every event has a final, and rounds are numbered by stage.
