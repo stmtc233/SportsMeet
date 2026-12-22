@@ -428,8 +428,12 @@ func (s *Service) planAthleteImport(ctx context.Context, meetID string, in Athle
 		if bib != "" {
 			seenBib[bib] = line
 		}
+		renamed := ""
 		if existing != nil {
 			touched[existing.ID] = line
+			if domain.NormalizeText(existing.Name) != domain.NormalizeText(a.Name) {
+				renamed = "原姓名：" + existing.Name // a mistyped number lands on someone else
+			}
 			merged := *existing // blank cells keep what the athlete has
 			merged.Name = a.Name
 			for _, f := range []struct{ dst, src *string }{
@@ -476,6 +480,9 @@ func (s *Service) planAthleteImport(ctx context.Context, meetID string, in Athle
 		}
 		if a.GroupID == "" && len(groups) > 0 && out.Message == "" {
 			out.Message = "未指定参赛组别"
+		}
+		if renamed != "" {
+			out.Message = strings.TrimSuffix(renamed+"；"+out.Message, "；")
 		}
 		limited = append(limited, importLimitRow{row: len(p.Rows), athleteID: a.ID, unitID: a.UnitID, eventIDs: eventIDs})
 		p.Rows = append(p.Rows, out)

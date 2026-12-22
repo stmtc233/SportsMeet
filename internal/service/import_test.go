@@ -56,7 +56,7 @@ func TestImportAthletes(t *testing.T) {
 	for _, r := range p.Rows {
 		msgs = append(msgs, r.Action+":"+r.Message)
 	}
-	want := []string{"create:", "create:", "update:", "error:请填写姓名", "error:号码与第 1 行重复", "error:本赛事没有项目「铅球」", "create:已有同名运动员"}
+	want := []string{"create:", "create:", "update:原姓名：选手01", "error:请填写姓名", "error:号码与第 1 行重复", "error:本赛事没有项目「铅球」", "create:已有同名运动员"}
 	if !reflect.DeepEqual(msgs, want) {
 		t.Fatalf("rows = %q", msgs)
 	}
