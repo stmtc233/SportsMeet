@@ -18,11 +18,20 @@ var ErrBadMark = errors.New("成绩格式不正确")
 // ParseMark reads a mark typed by a person:
 //   - timed: 12.34 / 12.3 / 1:05.67 / 1:02:03.4 → milliseconds;
 //   - field: 6.52 / 6.5 / 6 → millimetres (metres in, at most 3 decimals).
+//
+// A unit may close the mark (6.52m, 12.34秒) or stand for the decimal
+// point (6米52, 12秒34).
 func ParseMark(kind domain.EventKind, s string) (int64, error) {
 	if kind.Scalar() {
 		return ParseEventMark(domain.Event{Kind: kind}, s)
 	}
-	s = strings.TrimSpace(strings.NewReplacer("：", ":", "。", ".", "m", "", "M", "", "s", "", "秒", "", "米", "").Replace(s))
+	unit := "米"
+	if kind.Timed() {
+		unit = "秒"
+	}
+	s = strings.NewReplacer("：", ":", "。", ".", "m", "米", "M", "米", "s", "秒", "S", "秒").Replace(strings.TrimSpace(s))
+	s = strings.TrimSpace(strings.TrimSuffix(s, unit))
+	s = strings.ReplaceAll(s, unit, ".")
 	if s == "" {
 		return 0, ErrBadMark
 	}

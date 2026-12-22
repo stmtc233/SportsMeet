@@ -27,6 +27,16 @@ func TestParseMark(t *testing.T) {
 		{domain.KindDistance, "6.5m", 6500, false},
 		{domain.KindHeight, "1.85", 1850, false},
 		{domain.KindHeight, "-1", 0, true},
+		{domain.KindDistance, "6米52", 6520, false},
+		{domain.KindDistance, "6.52 米", 6520, false},
+		{domain.KindHeight, "1m5", 1500, false},
+		{domain.KindDistance, "6.5米2", 0, true},
+		{domain.KindDistance, "652cm", 0, true},
+		{domain.KindDistance, "6秒52", 0, true},
+		{domain.KindTrack, "12秒34", 12340, false},
+		{domain.KindTrack, "12.34s", 12340, false},
+		{domain.KindTrack, "1:05秒67", 65670, false},
+		{domain.KindTrack, "1m5", 0, true},
 	}
 	for _, c := range cases {
 		got, err := ParseMark(c.kind, c.in)
