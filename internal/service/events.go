@@ -361,6 +361,11 @@ func (s *Service) SaveEvent(ctx context.Context, src store.Source, meetID, id st
 			if old, ok := have[r.Stage]; ok {
 				stmts = append(stmts, store.Stmt(`UPDATE rounds SET ordinal = ?, advance_by_place = ?, advance_by_mark = ? WHERE id = ?`,
 					i+1, r.Advance.ByPlace, r.Advance.ByMark, old.ID))
+				if old.Advance == nil || *old.Advance != *r.Advance {
+					heats := copyHeats(old.Heats)
+					rescoreEvent(e, r.Advance, heats)
+					stmts = append(stmts, resultWrites(storedResults(old.Heats), heats, nil, s.store.Now())...)
+				}
 				continue
 			}
 			r.ID, r.EventID, r.Ordinal = newID(), id, i+1

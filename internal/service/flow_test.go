@@ -416,6 +416,31 @@ func TestTrackResultsRankAndQualify(t *testing.T) {
 	}
 }
 
+// Changing how many advance re-marks a round that is already complete.
+func TestAdvanceRuleChangeRequalifies(t *testing.T) {
+	in := track()
+	in.Rounds = []RoundInput{{Stage: "heat", AdvanceByPlace: 1}}
+	f := newFixture(t, 3, in)
+	f.addHeat(0, f.athletes...)
+	h := f.detail().Rounds[0].Heats[0].ID
+	must(t, f.svc.SaveResults(f.ctx, ui, h, []ResultInput{{Position: 1, Mark: "12.00"}, {Position: 2, Mark: "12.10"}, {Position: 3, Mark: "12.20"}}))
+	marks := func() (out string) {
+		for _, sl := range f.detail().Rounds[0].Heats[0].Slots {
+			out += sl.Result.Qualify + "|"
+		}
+		return
+	}
+	if got := marks(); got != "Q|||" {
+		t.Fatalf("before = %s", got)
+	}
+	in.Rounds = []RoundInput{{Stage: "heat", AdvanceByPlace: 2, AdvanceByMark: 1}}
+	_, err := f.svc.SaveEvent(f.ctx, ui, f.meet, f.event, in)
+	must(t, err)
+	if got := marks(); got != "Q|Q|q|" {
+		t.Fatalf("after = %s", got)
+	}
+}
+
 func TestFieldResults(t *testing.T) {
 	f := newFixture(t, 3, EventInput{Gender: "男", Discipline: "跳远", Kind: "distance"})
 	a := f.athletes
