@@ -122,7 +122,7 @@ func (in AthleteInput) athlete() (domain.Athlete, error) {
 	if in.GenderIdentity != nil {
 		identity, valid := domain.NormalizeGenderIdentity(*in.GenderIdentity)
 		if !valid {
-			return a, invalid("请选择参赛类别认同")
+			return a, invalid("请选择性别认同")
 		}
 		a.GenderIdentity = identity
 	}
