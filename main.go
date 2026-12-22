@@ -13,6 +13,23 @@ import (
 )
 
 func main() {
+	// Writes are serialized inside one process, so a second one would
+	// overwrite this one's changes: it hands over to the open window.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	var win *mygo.Window
+	mygo.App.OnSecondInstance(func([]string, string) {
+		if win == nil {
+			return // still starting, or showing why it cannot
+		}
+		if win.IsMinimized() {
+			win.Restore()
+		}
+		win.Show()
+		win.Focus()
+	})
+
 	// Bindings are registered before Run; the service is filled in once
 	// the data directory is known (mygo generate never reaches it).
 	core := &bind.Core{}
@@ -64,7 +81,7 @@ func main() {
 			log.Printf("MCP: %v", err)
 		}
 
-		mygo.NewWindow(mygo.WindowOptions{
+		win = mygo.NewWindow(mygo.WindowOptions{
 			Title:           "SportsMeet",
 			Width:           1280,
 			Height:          800,
